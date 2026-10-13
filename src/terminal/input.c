@@ -25,6 +25,7 @@
 #include "terminal/ansi.h"
 #include "terminal/focus.h"
 #include "terminal/input_core.h"
+#include "terminal/interrupt.h"
 #include "terminal/live_region.h"
 #include "terminal/theme.h"
 #include "terminal/ui.h"
@@ -117,6 +118,9 @@ static void disable_raw_mode(struct input *in)
 
 static int read_byte_blocking(unsigned char *out)
 {
+    /* Keys typed during the last turn come first, exactly as if typed now. */
+    if (interrupt_typeahead_pop(out))
+        return 1;
     for (;;) {
         ssize_t n = read(STDIN_FILENO, out, 1);
         if (n == 1)
@@ -131,6 +135,8 @@ static int read_byte_blocking(unsigned char *out)
 
 static int read_byte_timeout(unsigned char *out, int timeout_ms)
 {
+    if (interrupt_typeahead_pop(out))
+        return 1;
     int ready = fd_wait_readable(STDIN_FILENO, timeout_ms);
     if (ready <= 0)
         return ready;
