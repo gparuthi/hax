@@ -95,6 +95,7 @@ sources = files(
     'src/effort.c',
     'src/file_mention.c',
     'src/history.c',
+    'src/image_attach.c',
     'src/item.c',
     'src/md_cli.c',
     'src/model_meta.c',
