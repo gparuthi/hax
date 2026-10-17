@@ -115,8 +115,45 @@ static void test_unsupported_provider_is_not_constructed(void)
     loopback_stop(&listener);
 }
 
+/* A custom provider's usage_url makes it report, named or as one of every provider. */
+static void test_configured_usage_url_reports(void)
+{
+    struct loopback server = {.n_requests = 2};
+    loopback_reply_ok(&server, 0, "today $1\n");
+    loopback_reply_ok(&server, 1, "today $2\n");
+    int port = loopback_start(&server);
+    EXPECT(port > 0);
+    if (port <= 0)
+        return;
+
+    char config[256];
+    snprintf(config, sizeof(config),
+             "{\"providers\": {\"gateway\": {\"base_url\": \"http://127.0.0.1:%d/v1\","
+             " \"usage_url\": \"usage\"}}}",
+             port);
+    EXPECT(config_load(config) == 0);
+
+    struct usage_call named = {.def = provider_find("gateway")};
+    EXPECT(named.def != NULL);
+    char *output = t_capture_stdout(run_usage, &named);
+    EXPECT(named.status == 0);
+    EXPECT_STR_EQ(output, "gateway\n  today $1\n");
+    free(output);
+
+    struct usage_call every = {0};
+    output = t_capture_stdout(run_usage, &every);
+    EXPECT(every.status == 0);
+    EXPECT_STR_EQ(output, "gateway\n  today $2\n");
+    free(output);
+
+    loopback_stop(&server);
+    EXPECT(config_load(NULL) == 0);
+}
+
 int main(void)
 {
+    /* First: the registry reads custom provider names once. */
+    test_configured_usage_url_reports();
     test_every_provider_reports_those_with_credentials();
     test_unwritable_report_fails();
     test_unsupported_provider_is_not_constructed();

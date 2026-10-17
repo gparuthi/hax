@@ -91,6 +91,7 @@ test_sources = [
     'providers/test_stream_retry.c',
     'providers/test_usage_fetch.c',
     'providers/test_usage_render.c',
+    'providers/test_usage_url.c',
     'providers/test_wire.c',
 
     'render/test_ctrl_strip.c',

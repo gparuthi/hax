@@ -11,6 +11,7 @@
 #include "diag.h"
 #include "provider.h"
 #include "select.h"
+#include "providers/http_provider.h"
 #include "providers/registry.h"
 #include "terminal/ui.h"
 
@@ -29,10 +30,11 @@ void usage_command(struct agent_state *state)
     provider->query_usage(provider);
 }
 
-/* Reliable without constructing: the generic constructor installs the def's hook. */
+/* Reliable without constructing: the generic constructor installs the def's hook, or the one for a
+ * configured usage_url. */
 static int def_reports_usage(const struct provider_def *def)
 {
-    return def->query_usage != NULL;
+    return def->query_usage != NULL || http_provider_configured_usage_url(def) != NULL;
 }
 
 static void report_no_usage_provider(const struct provider_def *const *defs, size_t count)
