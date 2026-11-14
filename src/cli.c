@@ -12,9 +12,11 @@
 #include <unistd.h>
 #include <sys/stat.h>
 
+#include "agent_core.h"
 #include "buf.h"
 #include "config.h"
 #include "diag.h"
+#include "item.h"
 #include "session.h"
 #include "session_picker.h"
 #include "version.h"
@@ -41,6 +43,9 @@ static const struct help_option {
     {"--json",
      "Non-interactive JSON output (implies -p): stream the run as JSON records on stdout, "
      "one per line, ending with a result record. Format reference: hax-sessions(5)."},
+    {"--json-deltas",
+     "With --json, also stream the assistant's text as it is generated (text_delta and "
+     "text_reset lines). Format reference: hax-sessions(5)."},
     {"-c, --continue", "Resume the most recent conversation in this directory."},
     {"--resume[=ID]",
      "Resume a past conversation in this directory, restoring its recorded settings: pick "
@@ -178,6 +183,7 @@ enum cli_parse_result cli_parse(int argc, char **argv, struct cli_options *optio
         OPT_BARE,
         OPT_NO_SESSION,
         OPT_JSON,
+        OPT_JSON_DELTAS,
         OPT_USAGE,
         OPT_MD,
         OPT_IMAGE,
@@ -191,6 +197,7 @@ enum cli_parse_result cli_parse(int argc, char **argv, struct cli_options *optio
         {"resume", optional_argument, NULL, OPT_RESUME},
         {"no-session", no_argument, NULL, OPT_NO_SESSION},
         {"json", no_argument, NULL, OPT_JSON},
+        {"json-deltas", no_argument, NULL, OPT_JSON_DELTAS},
         {"raw", no_argument, NULL, OPT_RAW},
         {"bare", no_argument, NULL, OPT_BARE},
         {"image", required_argument, NULL, OPT_IMAGE},
@@ -280,6 +287,9 @@ enum cli_parse_result cli_parse(int argc, char **argv, struct cli_options *optio
                 return CLI_PARSE_ERROR;
             }
             break;
+        case OPT_JSON_DELTAS:
+            options->agent_options.json_deltas = 1;
+            break;
         case OPT_IMAGE: {
             struct hax_opts *agent = &options->agent_options;
             if (!*optarg) {
@@ -307,7 +317,8 @@ enum cli_parse_result cli_parse(int argc, char **argv, struct cli_options *optio
         if (options->one_shot || options->resume_mode != CLI_RESUME_NONE ||
             options->agent_options.raw || options->bare || options->no_session || options->usage ||
             options->selection.provider || options->selection.model || options->selection.effort ||
-            options->selection.preset || options->agent_options.n_image_paths > 0 || options->tools) {
+            options->selection.preset || options->agent_options.n_image_paths > 0 ||
+            options->tools || options->agent_options.json_deltas) {
             hax_err("--md combines with no other option");
             return CLI_PARSE_ERROR;
         }
@@ -353,6 +364,10 @@ enum cli_parse_result cli_parse(int argc, char **argv, struct cli_options *optio
         hax_err("-p with --resume requires a session id (e.g. --resume=ID)");
         return CLI_PARSE_ERROR;
     }
+    if (options->agent_options.json_deltas && !options->agent_options.json) {
+        hax_err("--json-deltas requires --json");
+        return CLI_PARSE_ERROR;
+    }
     if (options->agent_options.n_image_paths > 0 && !options->one_shot) {
         hax_err("--image requires -p / --print or --json");
         return CLI_PARSE_ERROR;
@@ -366,9 +381,10 @@ enum cli_parse_result cli_parse(int argc, char **argv, struct cli_options *optio
                     "Try 'hax --help' for usage.");
         return CLI_PARSE_ERROR;
     }
-    if (options->usage && (options->one_shot || options->resume_mode != CLI_RESUME_NONE ||
-                           options->agent_options.raw || options->bare || options->no_session ||
-                           options->selection.model || options->selection.effort || options->tools)) {
+    if (options->usage &&
+        (options->one_shot || options->resume_mode != CLI_RESUME_NONE ||
+         options->agent_options.raw || options->bare || options->no_session ||
+         options->selection.model || options->selection.effort || options->tools)) {
         hax_err("--usage combines only with --provider or --preset");
         return CLI_PARSE_ERROR;
     }
