@@ -112,6 +112,7 @@ Type `/help` for the authoritative live list.
 | `/model [id]` | Switch the current provider's model. |
 | `/effort [level]` | Set reasoning effort, when the model supports it. |
 | `/preset [name]` | Apply a config-defined preset. |
+| `/switch-local <provider> <model> <effort>` | Switch without changing the default for new sessions. |
 | `/preset-save <name> [tint]` | Save the current provider/model/effort as a preset. |
 | `/config [key [value]]` | Inspect settings or change one for this process. |
 | `/compact [focus]` | Summarize older context, optionally emphasizing a focus. |

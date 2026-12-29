@@ -83,6 +83,7 @@ static void run_provider(const struct command_call *call);
 static void run_model(const struct command_call *call);
 static void run_effort(const struct command_call *call);
 static void run_preset(const struct command_call *call);
+static void run_switch_local(const struct command_call *call);
 static void run_preset_save(const struct command_call *call);
 static void run_config(const struct command_call *call);
 static void run_compact(const struct command_call *call);
@@ -176,6 +177,13 @@ static const struct slash_command COMMANDS[] = {
         .display = COMMAND_DISPLAY_MANAGED,
         .handler = run_preset,
         .argument_choices = preset_name_choices,
+    },
+    {
+        .name = "switch-local",
+        .summary = "switch provider and model for this session only",
+        .usage = "<provider> <model> <effort>",
+        .display = COMMAND_DISPLAY_MANAGED,
+        .handler = run_switch_local,
     },
     /* `/preset save` would conflict with a preset named "save". */
     {
@@ -733,6 +741,25 @@ static void effort_level_choices(struct agent_state *state, const char *precedin
 static void run_preset(const struct command_call *call)
 {
     select_preset(call->state, call->argument, 1);
+}
+
+static void run_switch_local(const struct command_call *call)
+{
+    char provider[128], model[256], effort[32], extra[2];
+    if (!call->argument ||
+        sscanf(call->argument, "%127s %255s %31s %1s", provider, model, effort, extra) != 3) {
+        ui_note("usage: /switch-local <provider> <model> <effort>");
+        disp_sync_external_line(&call->state->render->disp);
+        return;
+    }
+    select_restore_session(call->state, provider, model, effort, NULL);
+    const char *selected_provider = agent_provider_id(call->state->provider);
+    const char *selected_model = call->state->session->model;
+    if (selected_provider && selected_model && strcmp(selected_provider, provider) == 0 &&
+        strcmp(selected_model, model) == 0) {
+        ui_note("session selection: %s %s", provider, model);
+        disp_sync_external_line(&call->state->render->disp);
+    }
 }
 
 /* Alphabetical, like the preset picker. Only names in the preset-name grammar are offered: a
