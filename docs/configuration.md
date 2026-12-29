@@ -38,7 +38,8 @@ Sources behave as follows:
 - `--provider`, `--model`, `--effort`, and `--preset` apply only to this process and do not persist.
   A preset is applied first, then explicit selection flags are layered over it.
 - `/provider`, `/model`, `/effort`, and `/preset` affect the current process and save the selection in
-  `state.json` for later runs.
+  `state.json` for later runs. `/switch-local <provider> <model> <effort>` applies a selection only
+  to the current session; later ordinary selection commands still save their choices.
 - `HAX_*` environment variables are useful for per-shell and automated runs. They override saved
   interactive choices.
 - `config.json` should hold durable defaults, provider definitions, and presets. Do not edit
