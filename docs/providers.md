@@ -258,6 +258,7 @@ Common fields:
 | Field | Purpose |
 | --- | --- |
 | `base_url` | Required endpoint root, unless shipped defaults supply one. |
+| `extra_models` | Array of model IDs to add to an OpenAI-compatible endpoint's picker listing. These IDs are not verified by the listing and may fail when selected. |
 | `display_name` | Human-readable banner name. |
 | `api` | `openai-completions` (default), `openai-responses`, `anthropic-messages`, or `catalog`. |
 | `model_apis` | Model-id globs mapped to `api` dialects; the first match sets that model's protocol. |
