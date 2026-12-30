@@ -102,6 +102,15 @@ def test_follows_the_session() -> None:
     resumed.wait_exit()
 
 
+def test_session_only_switch() -> None:
+    home, workdir = harness.make_home()
+    term = start(home, workdir)
+    submit(term, "/switch-local mock local-model low")
+    wait_state(home, "right after /switch-local", provider="mock", model="local-model")
+    term.send("C-d")
+    term.wait_exit()
+
+
 def test_closed_terminal() -> None:
     home, workdir = harness.make_home()
     term = start(home, workdir)
