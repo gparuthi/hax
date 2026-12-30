@@ -22,6 +22,7 @@
 #include "file_mention.h"
 #include "history.h"
 #include "item.h"
+#include "live_state.h"
 #include "model_meta.h"
 #include "paste_image.h"
 #include "provider.h"
@@ -229,6 +230,25 @@ static void fatal_signal_cleanup(void)
 {
     bash_shell_pgids_kill();
     notify_status_withdraw();
+    live_state_remove();
+}
+
+/* Called wherever the session can have changed: before each prompt, which every command returns
+ * to, and before each request, which follows the last one's usage record. */
+static void publish_live_state(const struct agent_state *state)
+{
+    const struct agent_session *session = state->session;
+    const struct live_state live = {
+        .session_id = session_log_resume_hint(state->session_log),
+        .provider = agent_provider_log_name(state->provider),
+        .model = session->model,
+        .model_label = session->model_label,
+        .effort = session->effort,
+        .preset = config_str("preset"),
+        .context_tokens = agent_session_last_context_tokens(session),
+        .context_limit = model_meta_context(state->provider, session->model),
+    };
+    live_state_publish(&live);
 }
 
 static void cursor_show(void)
@@ -884,6 +904,7 @@ static int repl_loop_on_event(const struct stream_event *event, void *user)
 static void repl_loop_turn_begin(void *user)
 {
     struct agent_state *state = user;
+    publish_live_state(state);
     render_stream_begin(state->render);
 }
 
@@ -1110,6 +1131,7 @@ int agent_run(struct provider **provider_io, const struct hax_opts *options)
     char prompt_buffer[64];
 
     for (;;) {
+        publish_live_state(&state);
         disp_block_separator(&render.disp);
         /* Only a resumable turn gives an empty send a meaning; otherwise
          * the editor keeps swallowing bare Enter. */
@@ -1289,6 +1311,7 @@ int agent_run(struct provider **provider_io, const struct hax_opts *options)
     }
 
     notify_status(NOTIFY_STATE_CLEAR);
+    live_state_remove();
     finalize_tasks(&state);
 
     const char *resume_hint = session_log_resume_hint(state.session_log);

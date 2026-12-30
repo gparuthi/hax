@@ -91,6 +91,29 @@ breakdown ending in `cost_total` (`cost_estimated: true` when derived from catal
 provider served: an attempt that died mid-stream and was retried gets its own record ahead of the
 terminal response's.
 
+## Live state
+
+While the REPL runs it keeps one small JSON file at `$XDG_STATE_HOME/hax/live/<pid>.json`
+(`~/.local/state/hax/live/` by default) with its current settings. Use it rather than the session
+file to show what a session is set to: a session file does not exist before the first prompt and
+records a switch only at the next one.
+
+```json
+{"version": 1, "pid": 4242, "session_id": "0198…",
+ "provider": "openai", "model": "gpt-5", "effort": "high",
+ "context_tokens": 42000, "context_limit": 272000}
+```
+
+- `model_label` is present when the model has a display name; `preset` when one is active.
+- An absent `effort` means none is set and the provider's default applies.
+- An absent `session_id` means the conversation has no session file yet.
+- An absent `context_tokens` or `context_limit` means it is unknown, as `context_tokens` is until
+  the first response and after `/new`.
+
+The file is replaced atomically whenever its contents change, before each prompt and each request,
+and is removed on exit. A killed process leaves its file behind until another hax starts, so check
+that `pid` is alive. One-shot runs (`-p`) write none.
+
 ## The one-shot `--json` stream
 
 `hax --json` runs one-shot (it implies `-p`) and turns stdout into a live JSONL stream. The

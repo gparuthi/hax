@@ -40,6 +40,7 @@ Paths are shown for unset `XDG_*` variables.
 | `~/.config/hax/skills/` | Skills offered only to hax. |
 | `~/.local/state/hax/state.json` | Provider, model, and effort remembered from the pickers. |
 | `~/.local/state/hax/auth.json` | Logins made with `/login`. |
+| `~/.local/state/hax/live/` | What each running session is set to, one file per process; see [hax-sessions(5)](../sessions.md). |
 | `~/.local/state/hax/sessions/` | Sessions and prompt history, one directory per working directory; see [hax-sessions(5)](../sessions.md). |
 | `~/.cache/hax/catalog.json` | Cached model metadata: context limits, capabilities, prices. |
 

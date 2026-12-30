@@ -8,6 +8,7 @@ from __future__ import annotations
 import http.server
 import json
 import threading
+import time
 import urllib.parse
 from typing import Any
 
@@ -158,6 +159,33 @@ def test_router_pick_offers_its_levels() -> None:
               Let the provider choose the reasoning effort
             """
         )
+
+
+def test_live_state_follows_effort() -> None:
+    """The live-state file has the effort as soon as it is picked, with no prompt sent, and drops
+    it when the pick goes back to the default."""
+    home, workdir = harness.make_home()
+
+    def wait_effort(effort: str | None) -> None:
+        deadline = time.monotonic() + 10
+        state: dict[str, Any] = {}
+        while time.monotonic() < deadline:
+            files = list((home / ".local/state/hax/live").glob("*.json"))
+            state = json.loads(files[0].read_text()) if files else {}
+            if state and state.get("effort") == effort:
+                break
+            time.sleep(0.05)
+        harness.expect(bool(state) and state.get("effort") == effort, f"{effort}: {state}")
+        harness.expect(state.get("model") == "local", f"model: {state}")
+
+    with LlamaServer({"local": LEVELS_PROPS}) as server:
+        term = harness.Terminal("", home=home, workdir=workdir, extra_env=server.env)
+        term.wait_for("❯")
+        wait_effort(None)
+        for typed, effort in (("low", "low"), ("high", "high"), ("default", None)):
+            term.type(f"/effort {typed}")
+            term.send("Enter")
+            wait_effort(effort)
 
 
 harness.main(globals())
