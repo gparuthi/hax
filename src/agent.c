@@ -240,6 +240,7 @@ static void publish_live_state(const struct agent_state *state)
     const struct agent_session *session = state->session;
     struct agent_stats stats;
     agent_stats_collect(session, 0, 0, state->provider, &stats);
+    const struct catalog_split *split = &stats.total.split;
     const struct live_state live = {
         .session_id = session_log_resume_hint(state->session_log),
         .provider = agent_provider_log_name(state->provider),
@@ -250,7 +251,11 @@ static void publish_live_state(const struct agent_state *state)
         .context_tokens = agent_session_last_context_tokens(session),
         .context_limit = model_meta_context(state->provider, session->model),
         /* A sum that misses a request it could not price would read as the whole. */
-        .cost_usd = stats.total.unpriced ? -1 : stats.total.spend,
+        .estimate_usd = stats.total.estimate_incomplete || !stats.total.split_available
+                            ? -1
+                            : split->cost_input + split->cost_cache_read + split->cost_cache_write +
+                                  split->cost_output,
+        .cost_usd = stats.total.unpriced || stats.total.missing_usage ? -1 : stats.total.spend,
         .cost_estimated = stats.total.spend_estimated,
     };
     live_state_publish(&live);

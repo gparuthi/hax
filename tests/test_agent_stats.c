@@ -7,6 +7,7 @@
 
 #include "agent_core.h"
 #include "agent_stats.h"
+#include "config.h"
 #include "harness.h"
 #include "item.h"
 #include "model_meta.h"
@@ -211,6 +212,32 @@ static void test_estimates_and_unpriced_records_mark_spend(void)
     agent_session_free(&session);
 }
 
+static void test_router_and_codex_estimate(void)
+{
+    EXPECT(config_load("{\"catalog\":{\"models\":{\"router\":{"
+                       "\"openrouter/google/"
+                       "gemini-4-neon\":{\"cost\":{\"input\":3,\"output\":15,\"cache_read\":0.15}},"
+                       "\"openrouter/openai/sol\":{\"cost\":{\"input\":2,\"output\":10}}}}}}") ==
+           0);
+    struct agent_session session = {0};
+    struct stream_usage neon = tokens(1000000, 100000, 4);
+    neon.cached_tokens = 500000;
+    add_usage_record(&session, "router", "openrouter/google/gemini-4-neon", neon, 4, 0);
+    add_usage_record(&session, "codex", "sol", tokens(1000000, 100000, -1), -1, 0);
+    struct agent_stats stats;
+    agent_stats_collect(&session, 0, 0, NULL, &stats);
+    EXPECT(!stats.total.estimate_incomplete);
+    EXPECT(stats.total.spend == 7 && stats.total.spend_estimated);
+    EXPECT(stats.total.split.cost_input == 3.5);
+    EXPECT(stats.total.split.cost_output == 2.5);
+    EXPECT(stats.total.split.cost_cache_read == 0.075);
+    add_usage_record(&session, "other", "sol", tokens(10, 5, -1), -1, 0);
+    agent_stats_collect(&session, 0, 0, NULL, &stats);
+    EXPECT(stats.total.estimate_incomplete && stats.total.unpriced);
+    agent_session_free(&session);
+    config_load(NULL);
+}
+
 static void test_inherited_items_are_context_not_bill(void)
 {
     struct agent_session session = {0};
@@ -274,6 +301,7 @@ int main(void)
     test_retired_items_stay_on_the_bill();
     test_models_are_split_by_record_identity();
     test_estimates_and_unpriced_records_mark_spend();
+    test_router_and_codex_estimate();
     test_inherited_items_are_context_not_bill();
     T_REPORT();
 }

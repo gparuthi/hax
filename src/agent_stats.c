@@ -21,8 +21,8 @@ static int strings_equal(const char *a, const char *b)
 
 /* Usage records written before the catalog answered carry no price; a record's own provider and
  * model still identify the rates once they are known. */
-static int usage_rates(const struct item *item, const struct provider *provider,
-                       struct catalog_entry *rates)
+static int provider_rates(const struct item *item, const struct provider *provider,
+                          struct catalog_entry *rates)
 {
     if (!item->model || !*item->model)
         return 0;
@@ -32,6 +32,21 @@ static int usage_rates(const struct item *item, const struct provider *provider,
     return catalog_lookup(item->provider, def ? provider_catalog_id(def) : NULL, item->model,
                           rates) == 0 &&
            rates->cost_input >= 0 && rates->cost_output >= 0;
+}
+
+static int usage_rates(const struct item *item, const struct provider *provider,
+                       struct catalog_entry *rates)
+{
+    if (provider_rates(item, provider, rates))
+        return 1;
+    /* Codex subscriptions omit prices; use only an exact configured OpenRouter equivalent. */
+    if (!strings_equal(item->provider, "codex") || !item->model || !*item->model)
+        return 0;
+    char model[256];
+    int n = snprintf(model, sizeof(model), "openrouter/openai/%s", item->model);
+    return n > 0 && (size_t)n < sizeof(model) &&
+           catalog_lookup_config("router", NULL, model, rates) == 0 && rates->cost_input >= 0 &&
+           rates->cost_output >= 0;
 }
 
 static void add_reported(long *sum, long value)
@@ -53,10 +68,16 @@ static void account_usage(struct agent_stats_totals *totals, const struct item *
     add_reported(&totals->cache_write_tokens, usage->cache_write_tokens);
     add_reported(&totals->uncached_input_tokens, record->uncached_input_tokens);
 
+    if ((usage->input_tokens < 0 || usage->output_tokens < 0) &&
+        (record->cost_total < 0 || record->cost_estimated))
+        totals->missing_usage = 1;
+
     /* Nothing reported, nothing to price: a duration-only record neither estimates nor waits
      * for rates that could never apply to it. */
-    if (usage->input_tokens < 0 && usage->output_tokens < 0 && record->cost_total < 0)
+    if (usage->input_tokens < 0 && usage->output_tokens < 0 && record->cost_total < 0) {
+        totals->estimate_incomplete = 1;
         return;
+    }
 
     double total = record->cost_total;
     int estimated = record->cost_estimated;
@@ -93,6 +114,8 @@ static void account_usage(struct agent_stats_totals *totals, const struct item *
         totals->spend_estimated = 1;
         totals->unpriced = 1;
     }
+    if (!split_known || usage->input_tokens < 0 || usage->output_tokens < 0)
+        totals->estimate_incomplete = 1;
     if (split_known) {
         totals->split.cost_input += split.cost_input;
         totals->split.cost_cache_read += split.cost_cache_read;

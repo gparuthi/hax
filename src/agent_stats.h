@@ -29,6 +29,8 @@ struct agent_stats_totals {
     int unpriced;        /* some record has neither a reported cost nor rates to estimate one */
     struct catalog_split split; /* category estimates; valid when split_available */
     int split_available;
+    int missing_usage;       /* neither a reported cost nor complete token counts */
+    int estimate_incomplete; /* not every request has both token counts and rates */
 };
 
 struct agent_stats_model {

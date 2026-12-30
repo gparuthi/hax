@@ -109,6 +109,9 @@ records a switch only at the next one.
 - An absent `session_id` means the conversation has no session file yet.
 - An absent `context_tokens` or `context_limit` means it is unknown, as `context_tokens` is until
   the first response and after `/new`.
+- `estimate_usd` is the session token estimate at each request's model rates, omitted if incomplete.
+  For Codex without prices, a matching `router` catalog entry for `openrouter/openai/<model>`
+  supplies equivalent list prices, not a subscription charge.
 - `cost_usd` is what the session has spent, and `cost_estimated` is true when some of it was priced
   from the model's rates rather than reported. An absent `cost_usd` means a request had no price.
 

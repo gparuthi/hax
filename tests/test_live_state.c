@@ -1,6 +1,4 @@
 /* SPDX-License-Identifier: MIT */
-#include "live_state.h"
-
 #include <jansson.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,6 +7,7 @@
 #include <sys/wait.h>
 
 #include "harness.h"
+#include "live_state.h"
 #include "xalloc.h"
 #include "system/fs.h"
 
@@ -38,6 +37,7 @@ static void test_publishes_what_is_known(void)
         .preset = "",
         .context_tokens = 1200,
         .context_limit = 272000,
+        .estimate_usd = 0.5,
         .cost_usd = 0.25,
         .cost_estimated = 1,
     };
@@ -51,6 +51,7 @@ static void test_publishes_what_is_known(void)
     EXPECT_STR_EQ(json_string_value(json_object_get(object, "effort")), "high");
     EXPECT(json_integer_value(json_object_get(object, "context_tokens")) == 1200);
     EXPECT(json_integer_value(json_object_get(object, "context_limit")) == 272000);
+    EXPECT(json_real_value(json_object_get(object, "estimate_usd")) == 0.5);
     EXPECT(json_real_value(json_object_get(object, "cost_usd")) == 0.25);
     EXPECT(json_is_true(json_object_get(object, "cost_estimated")));
     /* A label that repeats the id and an empty preset say nothing. */
@@ -66,7 +67,8 @@ static void test_publishes_what_is_known(void)
 
 static void test_unknown_values_are_absent(void)
 {
-    struct live_state state = {.provider = "mock", .context_tokens = -1, .cost_usd = -1};
+    struct live_state state = {
+        .provider = "mock", .context_tokens = -1, .cost_usd = -1, .estimate_usd = -1};
     live_state_publish(&state);
     json_t *object = read_own();
     EXPECT(json_object_size(object) == 3); /* version, pid, provider */

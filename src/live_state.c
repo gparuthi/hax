@@ -70,6 +70,8 @@ static char *encode(const struct live_state *state)
         json_object_set_new(object, "context_tokens", json_integer(state->context_tokens));
     if (state->context_limit > 0)
         json_object_set_new(object, "context_limit", json_integer(state->context_limit));
+    if (state->estimate_usd >= 0)
+        json_object_set_new(object, "estimate_usd", json_real(state->estimate_usd));
     if (state->cost_usd >= 0) {
         json_object_set_new(object, "cost_usd", json_real(state->cost_usd));
         if (state->cost_estimated)

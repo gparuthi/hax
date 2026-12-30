@@ -15,6 +15,7 @@ struct live_state {
     const char *preset;
     long context_tokens; /* negative when unknown */
     long context_limit;  /* 0 or less when unknown */
+    double estimate_usd; /* token-based list price; negative when incomplete */
     double cost_usd;     /* the session's spend; negative when unknown */
     int cost_estimated;  /* some of it was priced from the model's rates */
 };
