@@ -9,7 +9,7 @@ notes (see [docs/releasing.md](docs/releasing.md)).
 
 ### Added
 
-- A running session writes what it is set to (model, effort, context use) to
+- A running session writes what it is set to (model, effort, context use, cost) to
   `~/.local/state/hax/live/<pid>.json`, current right after a switch, for status bars and other
   tools. See [docs/sessions.md](docs/sessions.md#live-state).
 - `/switch-local` changes provider and model without changing the default for new sessions.

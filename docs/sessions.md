@@ -109,6 +109,8 @@ records a switch only at the next one.
 - An absent `session_id` means the conversation has no session file yet.
 - An absent `context_tokens` or `context_limit` means it is unknown, as `context_tokens` is until
   the first response and after `/new`.
+- `cost_usd` is what the session has spent, and `cost_estimated` is true when some of it was priced
+  from the model's rates rather than reported. An absent `cost_usd` means a request had no price.
 
 The file is replaced atomically whenever its contents change, before each prompt and each request,
 and is removed on exit. A killed process leaves its file behind until another hax starts, so check

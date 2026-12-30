@@ -38,6 +38,8 @@ static void test_publishes_what_is_known(void)
         .preset = "",
         .context_tokens = 1200,
         .context_limit = 272000,
+        .cost_usd = 0.25,
+        .cost_estimated = 1,
     };
     live_state_publish(&state);
     json_t *object = read_own();
@@ -49,6 +51,8 @@ static void test_publishes_what_is_known(void)
     EXPECT_STR_EQ(json_string_value(json_object_get(object, "effort")), "high");
     EXPECT(json_integer_value(json_object_get(object, "context_tokens")) == 1200);
     EXPECT(json_integer_value(json_object_get(object, "context_limit")) == 272000);
+    EXPECT(json_real_value(json_object_get(object, "cost_usd")) == 0.25);
+    EXPECT(json_is_true(json_object_get(object, "cost_estimated")));
     /* A label that repeats the id and an empty preset say nothing. */
     EXPECT(json_object_get(object, "model_label") == NULL);
     EXPECT(json_object_get(object, "preset") == NULL);
@@ -62,7 +66,7 @@ static void test_publishes_what_is_known(void)
 
 static void test_unknown_values_are_absent(void)
 {
-    struct live_state state = {.provider = "mock", .context_tokens = -1};
+    struct live_state state = {.provider = "mock", .context_tokens = -1, .cost_usd = -1};
     live_state_publish(&state);
     json_t *object = read_own();
     EXPECT(json_object_size(object) == 3); /* version, pid, provider */

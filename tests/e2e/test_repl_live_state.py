@@ -13,10 +13,10 @@ import harness
 
 SCRIPT = """
     text one
-    usage in=40000 out=2000
+    usage in=40000 out=2000 cost=0.25
     end-turn
     text two
-    usage in=90000 out=1000
+    usage in=90000 out=1000 cost=0.5
     end-turn
     """
 
@@ -77,7 +77,7 @@ def test_follows_the_session() -> None:
         session_id=None,
     )
     submit(term, "hi")
-    before = wait_state(home, "after a turn", context_tokens=42000)
+    before = wait_state(home, "after a turn", context_tokens=42000, cost_usd=0.25)
     harness.expect(bool(before.get("session_id")), "a started session is named")
 
     submit(term, "/model other-model")
@@ -88,16 +88,26 @@ def test_follows_the_session() -> None:
         "the session file learns of the switch only at the next prompt",
     )
     submit(term, "again")
-    wait_state(home, "after the next turn", model="other-model", context_tokens=91000)
+    wait_state(
+        home, "after the next turn", model="other-model", context_tokens=91000, cost_usd=0.75
+    )
 
     submit(term, "/new")
-    wait_state(home, "after /new", context_tokens=None, session_id=None, model="other-model")
+    wait_state(
+        home, "after /new", cost_usd=0, context_tokens=None, session_id=None, model="other-model"
+    )
     term.send("C-d")
     term.wait_exit()
     wait_gone(home, "a clean exit removes the file")
 
     resumed = start(home, workdir, args=[f"--resume={before['session_id']}"])
-    wait_state(home, "after a restart", session_id=before["session_id"], context_tokens=91000)
+    wait_state(
+        home,
+        "after a restart",
+        session_id=before["session_id"],
+        context_tokens=91000,
+        cost_usd=0.75,
+    )
     resumed.send("C-d")
     resumed.wait_exit()
 
