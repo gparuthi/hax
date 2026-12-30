@@ -131,11 +131,33 @@ static void test_malformed_entry_reports_error(void)
     free(error);
 }
 
+static void test_extra_models(void)
+{
+    EXPECT(config_load(
+               "{\"providers\":{\"flat\":{\"extra_models\":[\"m1\",\"m2\",\"m2\",\"\",42]}}}") ==
+           0);
+    struct model_info *models = NULL;
+    size_t count = 0;
+    char *error = NULL;
+    int result = list_from_server("{\"data\":[{\"id\":\"m1\"}]}", &models, &count, &error);
+    if (result == -2)
+        T_SKIP("cannot run a loopback server here");
+    EXPECT(result == 0);
+    EXPECT(count == 2);
+    if (count == 2) {
+        EXPECT_STR_EQ(models[0].id, "m1");
+        EXPECT_STR_EQ(models[1].id, "m2");
+    }
+    model_info_free(models, count);
+    free(error);
+}
+
 int main(void)
 {
     test_lists_flat_models();
     test_null_data_is_empty_success();
     test_unrecognized_shape_reports_error();
     test_malformed_entry_reports_error();
+    test_extra_models();
     T_REPORT();
 }

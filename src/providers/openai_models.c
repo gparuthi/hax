@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "config.h"
 #include "provider.h"
 #include "xalloc.h"
 #include "providers/http_provider.h"
@@ -14,6 +15,31 @@
 
 #define MODEL_LIST_TIMEOUT_S  10
 #define MODEL_PROBE_TIMEOUT_S 5
+
+static void append_configured_models(struct provider *provider, struct model_info **models,
+                                     size_t *count)
+{
+    char *key = xasprintf("providers.%s.extra_models", provider_stable_id(provider));
+    const json_t *extra = config_json_node(key);
+    free(key);
+    size_t i;
+    json_t *item;
+    json_array_foreach(extra, i, item)
+    {
+        const char *id = json_string_value(item);
+        if (!id || !*id)
+            continue;
+        size_t j;
+        for (j = 0; j < *count; j++)
+            if (strcmp((*models)[j].id, id) == 0)
+                break;
+        if (j < *count)
+            continue;
+        *models = xrealloc(*models, (*count + 1) * sizeof(**models));
+        model_info_init(&(*models)[*count]);
+        (*models)[(*count)++].id = xstrdup(id);
+    }
+}
 
 int openai_list_models(struct provider *provider, struct model_info **models, size_t *n_models,
                        char **error, http_tick_cb tick, void *tick_user)
@@ -46,6 +72,7 @@ int openai_list_models(struct provider *provider, struct model_info **models, si
     /* Ollama reports data:null when the server is reachable but has no models. */
     if (found == 1 && data.value_len == 4 && memcmp(data.value, "null", 4) == 0) {
         free(response_body);
+        append_configured_models(provider, models, n_models);
         return 0;
     }
     struct json_scan entries;
@@ -91,14 +118,13 @@ int openai_list_models(struct provider *provider, struct model_info **models, si
         *error = xasprintf("%s /models response is not valid JSON", provider_name);
         return -1;
     }
-    if (n_entries == 0)
-        return 0;
-    if (n_available == 0) {
+    if (n_entries > 0 && n_available == 0) {
         free(available);
         *error = xasprintf("%s /models response contains no usable model ids", provider_name);
         return -1;
     }
 
+    append_configured_models(provider, &available, &n_available);
     *models = available;
     *n_models = n_available;
     return 0;

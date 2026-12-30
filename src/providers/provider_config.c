@@ -34,6 +34,7 @@ static const struct provider_field PROVIDER_FIELDS[] = {
     {.leaf = "catalog_id",          .classes = FIELD_ANY},
     {.leaf = "usage_url",           .classes = PROVIDER_FIELD_UNPINNED},
     {.leaf = "sort_models",         .classes = FIELD_ANY},
+    {.leaf = "extra_models",        .classes = PROVIDER_FIELD_OPENAI},
     {.leaf = "metadata_api",        .classes = FIELD_ANY},
     {.leaf = "model_apis",          .classes = FIELD_ANY},
     {.leaf = "cache",               .classes = FIELD_CACHE_MARKERS},

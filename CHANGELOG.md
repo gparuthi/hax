@@ -12,6 +12,7 @@ notes (see [docs/releasing.md](docs/releasing.md)).
 - A running session writes what it is set to (model, effort, context use, cost) to
   `~/.local/state/hax/live/<pid>.json`, current right after a switch, for status bars and other
   tools. See [docs/sessions.md](docs/sessions.md#live-state).
+- OpenAI-compatible providers can supplement their model picker with `extra_models` in config.
 - `/switch-local` changes provider and model without changing the default for new sessions.
 - `usage_url` provider setting: a custom provider can serve a plain-text `/usage` report. Hax
   fetches the URL, relative to `base_url` or absolute, with the provider's credentials and
