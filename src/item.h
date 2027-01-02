@@ -78,6 +78,8 @@ struct item {
     /* Copied from the source session by /fork: context this conversation reads but did not
      * pay for. */
     int inherited;
+    /* RFC 3339 UTC time the item joined the conversation; NULL in files that predate it. */
+    char *ts;
 };
 
 /* Release all fields owned by `item`. The item must not be used afterward. NULL-safe. */

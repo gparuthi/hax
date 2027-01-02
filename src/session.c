@@ -252,6 +252,7 @@ json_t *item_to_json(const struct item *item)
         }
         json_object_set_new(object, "images", images);
     }
+    json_set_optional_string(object, "ts", item->ts);
     return object;
 }
 
@@ -281,6 +282,7 @@ int item_from_json(const json_t *object, struct item *out)
     if (kind == ITEM_TURN_USAGE)
         out->usage = turn_usage_from_json(json_object_get(object, "usage"));
     out->inherited = json_is_true(json_object_get(object, "inherited"));
+    out->ts = json_dup_string(object, "ts");
 
     json_t *images = json_object_get(object, "images");
     size_t image_count = json_is_array(images) ? json_array_size(images) : 0;

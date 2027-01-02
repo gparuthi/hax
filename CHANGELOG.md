@@ -9,6 +9,8 @@ notes (see [docs/releasing.md](docs/releasing.md)).
 
 ### Added
 
+- Session files and `--json` records carry `ts`, the RFC 3339 UTC time each item joined the
+  conversation. Records written by earlier versions have none and load as before.
 - `usage_url` provider setting: a custom provider can serve a plain-text `/usage` report. Hax
   fetches the URL, relative to `base_url` or absolute, with the provider's credentials and
   `extra_headers`, and prints the response. See [docs/providers.md](docs/providers.md#usage-report).

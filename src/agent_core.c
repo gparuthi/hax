@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "agent_env.h"
 #include "agent_stream.h"
@@ -93,6 +94,14 @@ void agent_session_append(struct agent_session *session, struct item item)
         size_t capacity = session->cap_items ? session->cap_items * 2 : 16;
         session->items = xrealloc(session->items, capacity * sizeof(*session->items));
         session->cap_items = capacity;
+    }
+    if (!item.ts) {
+        time_t now = time(NULL);
+        struct tm utc;
+        char stamp[32];
+        gmtime_r(&now, &utc);
+        strftime(stamp, sizeof(stamp), "%Y-%m-%dT%H:%M:%SZ", &utc);
+        item.ts = xstrdup(stamp);
     }
     session->items[session->n_items++] = item;
 }
