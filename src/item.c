@@ -125,6 +125,7 @@ void item_free(struct item *item)
     free(item->provider);
     free(item->model);
     turn_usage_free(item->usage);
+    free(item->ts);
     memset(item, 0, sizeof(*item));
 }
 

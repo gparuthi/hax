@@ -82,6 +82,9 @@ Conversation records, in order. `kind` is one of:
 Items without `origin` are ordinary typed or streamed content. `inherited: true` marks items
 `/fork` copied from the source session: context this conversation reads but did not pay for.
 
+`ts` is the RFC 3339 UTC time the item joined the conversation. Items written by earlier
+versions have none.
+
 A `turn_usage` item carries `provider`, `model`, and a `usage` object: token counts (`input`,
 `output`, `cached`, `cache_write`, and `in_tokens` for uncached input), `elapsed_ms`, a cost
 breakdown ending in `cost_total` (`cost_estimated: true` when derived from catalog prices),

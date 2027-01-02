@@ -84,6 +84,30 @@ static void test_continue_marker_is_not_a_user_turn(void)
     agent_session_free(&session);
 }
 
+/* Appended items are timed; one that arrives with a time keeps it, and it survives the file. */
+static void test_items_are_timed(void)
+{
+    struct agent_session session = {0};
+    agent_session_add_user(&session, "timed");
+    agent_session_append(&session, (struct item){.kind = ITEM_ASSISTANT_MESSAGE,
+                                                 .text = xstrdup("old"),
+                                                 .ts = xstrdup("2020-01-02T03:04:05Z")});
+    EXPECT(session.items[1].ts != NULL && strlen(session.items[1].ts) == 20);
+    EXPECT_STR_EQ(session.items[2].ts, "2020-01-02T03:04:05Z");
+
+    json_t *object = item_to_json(&session.items[1]);
+    struct item back;
+    EXPECT(item_from_json(object, &back) == 0);
+    EXPECT_STR_EQ(back.ts, session.items[1].ts);
+    item_free(&back);
+    json_object_del(object, "ts");
+    EXPECT(item_from_json(object, &back) == 0);
+    EXPECT(back.ts == NULL);
+    item_free(&back);
+    json_decref(object);
+    agent_session_free(&session);
+}
+
 static void test_find_tool(void)
 {
     EXPECT(agent_find_tool("read") == &TOOL_READ);
@@ -1194,6 +1218,7 @@ int main(void)
     test_last_context_limit();
     test_context_estimate();
     test_compact_failures_clear();
+    test_items_are_timed();
     test_prepare_resumed();
     test_prepare_resumed_skips_metadata_wait();
     T_REPORT();
